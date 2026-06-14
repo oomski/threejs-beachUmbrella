@@ -10,7 +10,7 @@ const h = window.innerHeight;
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(75, w / h, 0.1, 1000);
-camera.position.x = 5;
+camera.position.x = 1;
 
 // make canvas transparent
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -107,16 +107,10 @@ pivot.add(beachUmbrella);
 // start rotated 270 degrees around Y
 pivot.rotation.y = -0.7 * Math.PI / 2; // 270deg
 
-// pivot.rotation.z = 0.08 * Math.PI / 2; // 270deg
-
-// bounce setup: 180° total (min = 270° - 180° = 90°, max = 270°)
+// continuous spin setup (replaces bounce)
+// rotate continuously left → right; speed is radians per second
 const clock = new THREE.Clock();
-const rotationSpeed = 0.3; // radians per second (~0.005 per frame at 60fps)
-const startAngle = pivot.rotation.y; // 270deg
-const fullRange = 0.5 * Math.PI; // 180° in radians
-const minAngle = startAngle - fullRange; // 90deg
-const maxAngle = startAngle; // 270deg
-let rotationDirection = -1; // start moving away from 270° in the same direction as before
+const rotationSpeed = 0.2; // adjust to taste (radians/sec)
 
 // update controls target to the pivot center
 ctrls.target.set(0, 0, 0);
@@ -141,29 +135,17 @@ canvas.addEventListener('pointercancel', () => { isRotating = true; }, { passive
 canvas.addEventListener('pointerout', () => { isRotating = true; }, { passive: true });
 canvas.addEventListener('pointerleave', () => { isRotating = true; }, { passive: true });
 
-
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x666666, 2);
-scene.add(hemiLight);
-// add ambient fill light (no directional light)
-const ambient = new THREE.AmbientLight(0xffffff, 2);
-scene.add(ambient);
-
-
 function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
 
-  // bounce between minAngle and maxAngle when allowed
+  // continuous left-to-right spin when allowed
   if (isRotating) {
-    pivot.rotation.y += rotationDirection * rotationSpeed * delta;
+    pivot.rotation.y += rotationSpeed * delta;
 
-    if (pivot.rotation.y <= minAngle) {
-      pivot.rotation.y = minAngle;
-      rotationDirection = 1;
-    } else if (pivot.rotation.y >= maxAngle) {
-      pivot.rotation.y = maxAngle;
-      rotationDirection = -1;
-    }
+    // keep rotation value numerically stable by wrapping
+    if (pivot.rotation.y > Math.PI) pivot.rotation.y -= Math.PI * 2;
+    if (pivot.rotation.y < -Math.PI) pivot.rotation.y += Math.PI * 2;
   }
 
   // update controls (damping) before render
